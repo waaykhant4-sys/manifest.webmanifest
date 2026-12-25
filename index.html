@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B3A75" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pa'O Weather" />
+  <title>Pa'O Weather — ပအိုဝ်ႏရာႏသီႏဥတု</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <!-- Modular update hook: bump APP_BUILD when deploying new sw.js/index.html -->
+  <meta name="app-build" content="2026.12.25-2" />
+  <style>
+    :root {
+      --bg-top: #082347;
+      --bg-mid: #0B3A75;
+      --bg-bot: #164E8A;
+      --card: rgba(255, 255, 255, 0.12);
+      --card-border: rgba(255, 255, 255, 0.2);
+      --text: #F8FAFC;
+      --muted: rgba(248, 250, 252, 0.76);
+      --accent: #38BDF8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Noto Sans Myanmar", "Padauk", sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+      padding: env(safe-area-inset-top) 16px calc(28px + env(safe-area-inset-bottom));
+    }
+
+    .app {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 0 8px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    select, button, input {
+      font: inherit;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: rgba(8, 28, 56, 0.55);
+      color: var(--text);
+      padding: 9px 12px;
+    }
+
+    button {
+      cursor: pointer;
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.55);
+      font-weight: 600;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .search-row input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 16px;
+      backdrop-filter: blur(10px);
+      margin-bottom: 14px;
+    }
+
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .temp {
+      font-size: 3.4rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 6px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .stat {
+      background: rgba(6, 20, 40, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .stat .label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .stat .value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .forecast-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .day {
+      background: rgba(6, 20, 40, 0.32);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      font-size: 0.88rem;
+    }
+
+    iframe {
+      width: 100%;
+      height: 300px;
+      border: 0;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.25);
+    }
+
+    .status {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1 id="title">Pa'O Weather</h1>
+        <p id="subtitle">ပအိုဝ်ႏရာႏသီႏဥတု • Live & Offline Ready</p>
+      </div>
+      <div class="controls">
+        <select id="langSelect" aria-label="Language">
+          <option value="pao">ပအိုဝ်ႏ (Pa'O)</option>
+          <option value="my">မြန်မာ (Myanmar)</option>
+          <option value="en">English</option>
+        </select>
+        <button id="gpsBtn" type="button">GPS</button>
+        <button id="voiceBtn" type="button">🔊 Voice</button>
+      </div>
+    </header>
+
+    <div class="search-row">
+      <input id="placeInput" type="text" placeholder="Taunggyi, Hopong, Pinlaung, Loikaw..." />
+      <button id="searchBtn" type="button">Search</button>
+    </div>
+
+    <section class="card">
+      <div class="hero">
+        <div>
+          <div id="placeName" style="font-size:1.15rem;font-weight:700;">Taunggyi</div>
+          <div id="conditionText" class="meta">Loading weather...</div>
+        </div>
+        <div id="tempText" class="temp">--°</div>
+      </div>
+
+      <div class="grid">
+        <div class="stat">
+          <div class="label" id="lblHumidity">Humidity</div>
+          <div id="humidityText" class="value">--%</div>
+        </div>
+        <div class="stat">
+          <div class="label" id="lblWind">Wind</div>
+          <div id="windText" class="value">-- km/h</div>
+        </div>
+        <div class="stat">
+          <div class="label" id="lblAqi">US AQI</div>
+          <div id="aqiText" class="value">--</div>
+        </div>
+        <div class="stat">
+          <div class="label" id="lblPm25">PM2.5</div>
+          <div id="pm25Text" class="value">--</div>
+        </div>
+      </div>
+      <div id="statusText" class="status">Ready</div>
+    </section>
+
+    <section class="card">
+      <strong id="lblForecast">7-Day Forecast</strong>
+      <div id="forecastGrid" class="forecast-list"></div>
+    </section>
+
+    <section class="card">
+      <strong id="lblRadar">Radar Map</strong>
+      <div style="margin-top:10px;">
+        <iframe
+          id="radarFrame"
+          title="Windy Weather Radar"
+          loading="lazy"
+          src="https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km/h&zoom=7&overlay=rain&product=ecmwf&level=surface&lat=20.78&lon=97.04">
+        </iframe>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Helper for clean DOM lookups
+    const $ = (id) => document.getElementById(id);
+
+    const TOWNS = [
+      { name: "Taunggyi", pao: "တောင်ႏကီꩻ", my: "တောင်ကြီး", lat: 20.7892, lon: 97.0378 },
+      { name: "Hopong", pao: "ဟိုပုံး", my: "ဟိုပုံး", lat: 20.7833, lon: 97.1833 },
+      { name: "Pinlaung", pao: "ပင်လောင်ꩻ", my: "ပင်လောင်း", lat: 20.1333, lon: 96.7833 },
+      { name: "Hsihseng", pao: "သီႏသဲင်ႏ", my: "ဆီဆိုင်", lat: 20.15, lon: 97.2333 },
+      { name: "Nyaungshwe", pao: "ညောင်ႏရွီႏ", my: "ညောင်ရွှေ", lat: 20.6625, lon: 96.9358 },
+      { name: "Loikaw", pao: "လွယ်ကောႏ", my: "လွိုင်ကော်", lat: 19.6742, lon: 97.2094 },
+      { name: "Thaton", pao: "သထုံႏ", my: "သထုံ", lat: 16.925, lon: 97.372 }
+    ];
+
+    // Centralized config for easy future updates
+    const APP_CONFIG = {
+      swPath: "./sw.js",
+      audioClips: {
+        clear: "",
+        cloudy: "",
+        fog: "",
+        rain: "",
+        storm: ""
+      }
+    };
+
+    const CONDITION_LABELS = {
+      clear:  { pao: "မို့ꩻလင်ꩻ (ကြောင်းလင်း)", my: "သာယာသည်", en: "Clear sky" },
+      cloudy: { pao: "မို့ꩻအုပ်ꩻတဖြာꩻ", my: "တိမ်အသင့်အတင့်ရှိသည်", en: "Partly cloudy" },
+      fog:    { pao: "မို့ꩻခိုႏ / မို့ꩻအွူ", my: "နှင်းထူသည်", en: "Fog / Mist" },
+      rain:   { pao: "မို့ꩻလော့", my: "မိုးရွာသည်", en: "Rain" },
+      storm:  { pao: "မို့ꩻထံꩻ / မို့ꩻကွို့ꩻ", my: "မိုးကြိုးမုန်တိုင်း", en: "Thunderstorm" }
+    };
+
+    const I18N = {
+      pao: {
+        title: "Pa'O Weather — ပအိုဝ်ႏရာႏသီႏဥတု",
+        humidity: "ထီလိုမ်း",
+        wind: "တလီꩻ",
+        aqi: "တလီꩻကြောင်းစင်",
+        pm25: "PM2.5",
+        forecast: "၇ နီꩻ ရာႏသီႏဥတု",
+        radar: "မိုးရေႏဒါႏ",
+        updated: "မွဉ်းဖျင်ထွူလဲဉ်း",
+        offline: "အော့ဖ်လိုင်း / ကွန်ရက်မမိတဝ်း",
+        notFound: "ခင်ႏလမ်း မော့ꩻတဝ်း"
+      },
+      my: {
+        title: "Pa'O Weather — မိုးလေဝသ",
+        humidity: "စိုထိုင်းဆ",
+        wind: "လေတိုက်နှုန်း",
+        aqi: "လေထုညွှန်းကိန်း",
+        pm25: "PM2.5",
+        forecast: "၇ ရက် မိုးလေဝသ",
+        radar: "ရေဒါမြေပုံ",
+        updated: "အချက်အလက် အပ်ဒိတ်ဖြစ်ပြီ",
+        offline: "အော့ဖ်လိုင်း သို့မဟုတ် ကွန်ရက်မရပါ",
+        notFound: "တည်နေရာ ရှာမတွေ့ပါ"
+      },
+      en: {
+        title: "Pa'O Weather",
+        humidity: "Humidity",
+        wind: "Wind",
+        aqi: "US AQI",
+        pm25: "PM2.5",
+        forecast: "7-Day Forecast",
+        radar: "Radar Map",
+        updated: "Updated live",
+        offline: "Offline or network unavailable",
+        notFound: "Location not found"
+      }
+    };
+
+    const state = {
+      lang: localStorage.getItem("pao_weather_lang") || "pao",
+      place: TOWNS[0],
+      lastCode: 0,
+      summarySpeak: ""
+    };
+
+    function applyLabels() {
+      const t = I18N[state.lang] || I18N.en;
+      $("langSelect").value = state.lang;
+      $("title").textContent = t.title;
+      $("lblHumidity").textContent = t.humidity;
+      $("lblWind").textContent = t.wind;
+      $("lblAqi").textContent = t.aqi;
+      $("lblPm25").textContent = t.pm25;
+      $("lblForecast").textContent = t.forecast;
+      $("lblRadar").textContent = t.radar;
+    }
+
+    function codeToKey(code) {
+      if (code === 0) return "clear";
+      if (code <= 3) return "cloudy";
+      if (code <= 48) return "fog";
+      if (code <= 82) return "rain";
+      return "storm";
+    }
+
+    function codeToText(code) {
+      const key = codeToKey(code);
+      const entry = CONDITION_LABELS[key] || CONDITION_LABELS.clear;
+      return entry[state.lang] || entry.en;
+    }
+
+    async function loadWeather(place) {
+      state.place = place;
+      const t = I18N[state.lang] || I18N.en;
+      const displayName =
+        state.lang === "pao" ? (place.pao || place.name) :
+        state.lang === "my" ? (place.my || place.name) : place.name;
+
+      $("placeName").textContent = displayName;
+      $("statusText").textContent = "...";
+
+      const weatherUrl =
+        `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}` +
+        `&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m` +
+        `&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto`;
+
+      const aqiUrl =
+        `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${place.lat}&longitude=${place.lon}` +
+        `&current=us_aqi,pm2_5&timezone=auto`;
+
+      try {
+        const [wRes, aRes] = await Promise.all([fetch(weatherUrl), fetch(aqiUrl)]);
+        const w = await wRes.json();
+        const a = await aRes.json();
+
+        const cur = w.current || {};
+        const code = cur.weather_code ?? 0;
+        state.lastCode = code;
+
+        const temp = Math.round(cur.temperature_2m ?? 0);
+        const cond = codeToText(code);
+
+        $("tempText").textContent = `${temp}°`;
+        $("conditionText").textContent = cond;
+        $("humidityText").textContent = `${cur.relative_humidity_2m ?? "--"}%`;
+        $("windText").textContent = `${Math.round(cur.wind_speed_10m ?? 0)} km/h`;
+        $("aqiText").textContent = `${Math.round(a.current?.us_aqi ?? 0)}`;
+        $("pm25Text").textContent = `${Math.round(a.current?.pm2_5 ?? 0)} µg/m³`;
+
+        const days = w.daily?.time || [];
+        $("forecastGrid").innerHTML = days.map((d, i) => `
+          <div class="day">
+            <div style="font-weight:700;">${d.slice(5)}</div>
+            <div class="meta">${codeToText(w.daily.weather_code?.[i] ?? 0)}</div>
+            <div style="margin-top:6px;">
+              ${Math.round(w.daily.temperature_2m_max?.[i] ?? 0)}° /
+              ${Math.round(w.daily.temperature_2m_min?.[i] ?? 0)}°
+            </div>
+          </div>
+        `).join("");
+
+        state.summarySpeak = `${displayName}: ${temp}°C, ${cond}`;
+        $("statusText").textContent = t.updated;
+      } catch (_) {
+        $("statusText").textContent = t.offline;
+      }
+
+      $("radarFrame").src =
+        `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km/h&zoom=7&overlay=rain&product=ecmwf&level=surface&lat=${place.lat}&lon=${place.lon}`;
+    }
+
+    async function searchPlace() {
+      const q = $("placeInput").value.trim();
+      const t = I18N[state.lang] || I18N.en;
+      if (!q) return;
+
+      const localMatch = TOWNS.find((town) =>
+        [town.name, town.pao, town.my].some((x) => x.toLowerCase().includes(q.toLowerCase()))
+      );
+      if (localMatch) return loadWeather(localMatch);
+
+      try {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1`);
+        const data = await res.json();
+        const hit = data.results?.[0];
+        if (hit) {
+          return loadWeather({
+            name: hit.name,
+            pao: hit.name,
+            my: hit.name,
+            lat: hit.latitude,
+            lon: hit.longitude
+          });
+        }
+      } catch (_) {}
+      $("statusText").textContent = t.notFound;
+    }
+
+    $("langSelect").addEventListener("change", (e) => {
+      state.lang = e.target.value;
+      localStorage.setItem("pao_weather_lang", state.lang);
+      applyLabels();
+      loadWeather(state.place);
+    });
+
+    $("searchBtn").addEventListener("click", searchPlace);
+    $("placeInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") searchPlace();
+    });
+
+    $("gpsBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          loadWeather({
+            name: "GPS",
+            pao: "GPS ခင်ႏလမ်း",
+            my: "GPS တည်နေရာ",
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude
+          });
+        },
+        () => {}
+      );
+    });
+
+    $("voiceBtn").addEventListener("click", async () => {
+      if (!state.summarySpeak) return;
+      const key = codeToKey(state.lastCode ?? 0);
+      const clipUrl = APP_CONFIG.audioClips[key];
+
+      if (state.lang === "pao" && clipUrl) {
+        try {
+          const audio = new Audio(clipUrl);
+          await audio.play();
+          return;
+        } catch (_) {}
+      }
+
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(state.summarySpeak);
+      u.lang = state.lang === "my" ? "my-MM" : "en-US";
+      window.speechSynthesis.speak(u);
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register(APP_CONFIG.swPath).catch(() => {});
+      });
+    }
+
+    applyLabels();
+    loadWeather(state.place);
+  </script>
+</body>
+</html>
