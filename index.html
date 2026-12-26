@@ -1,5 +1,114 @@
 <!DOCTYPE html>
-<html lang="my">
+<html lang="my"/* =========================
+   1) ELEVATION & LOCAL NOTES (Pa'O Towns)
+   ========================= */
+const TOWN_META = {
+  taunggyi: { elev: "1,430 m", zone: "Highland" },
+  hopong:   { elev: "1,080 m", zone: "Valley / Highland" },
+  pinlaung: { elev: "1,460 m", zone: "Highland" },
+  hsihseng: { elev: "1,030 m", zone: "Valley" },
+  bangkok:  { elev: "2 m",     zone: "Lowland" }
+};
+
+/* =========================
+   2) I18N AGRI LABELS (Pa'O / Myanmar / English)
+   ========================= */
+const AGRI_I18N = {
+  pao: {
+    title: "စိုက်ပျိုးရေꩻ အခြေအနေႏ",
+    spray: "ဖျန်ႏတသီႏ",
+    dry: "အွဉ်ႏလှန်းသီးနှံ",
+    frost: "ထီလင်ꩻ/ခွꩻသတိꩻ",
+    fungal: "မှိုရောႏဂါႏ သတိꩻ",
+    good: "ဟဝ်မွေး",
+    warn: "သတိꩻဗာႏ",
+    bad: "တဟဝ်တဝ်း",
+    elev: "အထိုပေ",
+    updated: "ဒေတာသစ်"
+  },
+  my: {
+    title: "စိုက်ပျိုးရေး အကြံပြုချက်",
+    spray: "ဆေးဖျန်းရန်",
+    dry: "သီးနှံနေလှန်းရန်",
+    frost: "နှင်းခါး/အအေး သတိ",
+    fungal: "မှိုရောဂါ အန္တရာယ်",
+    good: "သင့်တော်",
+    warn: "သတိထားရန်",
+    bad: "မသင့်တော်",
+    elev: "အမြင့်ပေ",
+    updated: "နောက်ဆုံးရယူချိန်"
+  },
+  en: {
+    title: "Farm & Agri Advisory",
+    spray: "Spraying",
+    dry: "Crop Drying",
+    frost: "Frost / Cold Alert",
+    fungal: "Fungal Risk",
+    good: "Optimal",
+    warn: "Caution",
+    bad: "Avoid",
+    elev: "Elevation",
+    updated: "Updated"
+  }
+};
+
+/* =========================
+   3) PROFESSIONAL AGRI CALCULATOR
+   ========================= */
+function computeAgriIntelligence(current, hourly, daily) {
+  const wind = current.wind_speed_10m ?? 0;          // km/h
+  const humidity = current.relative_humidity_2m ?? 60; // %
+  const temp = current.temperature_2m ?? 20;           // °C
+  const cloud = current.cloud_cover ?? 50;             // %
+
+  // နောက် ၄ နာရီအတွင်း အများဆုံး မိုးရွာနိုင်ခြေ
+  const next4hRainProb = Math.max(
+    ...(hourly.precipitation_probability || [0]).slice(0, 4)
+  );
+  // ညအပူချိန် အနိမ့်ဆုံး (ယနေ့/မနက်ဖြန်)
+  const minTempNight = Math.min(
+    daily.temperature_2m_min?.[0] ?? temp,
+    temp
+  );
+
+  // --- A. Spraying Window (Drift + Wash-off) ---
+  let spray = { level: "good", icon: "💧", note: "လေငြိမ်၊ မိုးကင်း — ဖျန်းရန်သင့်တော်" };
+  if (next4hRainProb >= 40) {
+    spray = { level: "bad", icon: "🚫", note: `နောက် ၄ နာရီ မိုး ${next4hRainProb}% — မဖျန်းပါနှင့်` };
+  } else if (wind >= 18) {
+    spray = { level: "bad", icon: "💨", note: `လေပြင်း (${wind} km/h) — ဆေးလွင့်နိုင်` };
+  } else if (wind >= 12) {
+    spray = { level: "warn", icon: "⚠️", note: `လေတိုက် (${wind} km/h) — မနက်/ညနေ စောင့်ပါ` };
+  }
+
+  // --- B. Solar Drying Index (0-100) ---
+  let dryScore = 100 - (cloud * 0.45) - (humidity * 0.45) - (next4hRainProb * 0.6);
+  dryScore = Math.max(0, Math.min(100, Math.round(dryScore)));
+  let dry = { level: "good", icon: "☀️", score: dryScore, note: `နေပူအားကောင်း (${dryScore}%)` };
+  if (dryScore < 40 || next4hRainProb >= 50) {
+    dry = { level: "bad", icon: "🌧️", score: dryScore, note: `မလှန်းသင့် (${dryScore}%) — မိုး/စိုထိုင်း` };
+  } else if (dryScore < 65) {
+    dry = { level: "warn", icon: "⛅", score: dryScore, note: `အသင့်အတင့် (${dryScore}%) — မကြာခဏစစ်ပါ` };
+  }
+
+  // --- C. Frost / Cold Stress Alert ---
+  let frost = { level: "good", icon: "🌱", note: `ညအပူချိန် ${minTempNight.toFixed(0)}°C — ပုံမှန်` };
+  if (minTempNight <= 6) {
+    frost = { level: "bad", icon: "❄️", note: `ညအပူချိန် ${minTempNight.toFixed(0)}°C — နှင်းခါးသတိထားပါ` };
+  } else if (minTempNight <= 10) {
+    frost = { level: "warn", icon: "🧣", note: `ညအေးမည် (${minTempNight.toFixed(0)}°C) — ပျိုးပင်ဂရုစိုက်ပါ` };
+  }
+
+  // --- D. Fungal / Disease Risk ---
+  let fungal = { level: "good", icon: "🍃", note: `စိုထိုင်းဆ ${humidity}% — မှိုအန္တရာယ်နည်း` };
+  if (humidity >= 85 && temp >= 15 && temp <= 26) {
+    fungal = { level: "bad", icon: "🍄", note: `စိုထိုင်းဆ ${humidity}% — မှိုရောဂါ သတိထားပါ` };
+  } else if (humidity >= 75) {
+    fungal = { level: "warn", icon: "💧", note: `စိုထိုင်းဆ ${humidity}% — လေဝင်လေထွက်ကောင်းပါစေ` };
+  }
+
+  return { spray, dry, frost, fungal, next4hRainProb, minTempNight };
+}
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
