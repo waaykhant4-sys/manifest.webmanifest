@@ -1,7 +1,6 @@
 <!DOCTYPE html>
-<html lang="my"/* =========================
+<html lang="my">
    1) ELEVATION & LOCAL NOTES (Pa'O Towns)
-   ========================= */
 const TOWN_META = {
   taunggyi: { elev: "1,430 m", zone: "Highland" },
   hopong:   { elev: "1,080 m", zone: "Valley / Highland" },
@@ -13,20 +12,15 @@ const TOWN_META = {
 /* =========================
    2) I18N AGRI LABELS (Pa'O / Myanmar / English)
    ========================= */
-const AGRI_I18N = {
-  pao: {
-    title: "စိုက်ပျိုးရေꩻ အခြေအနေႏ",
-    spray: "ဖျန်ႏတသီႏ",
-    dry: "အွဉ်ႏလှန်းသီးနှံ",
-    frost: "ထီလင်ꩻ/ခွꩻသတိꩻ",
-    fungal: "မှိုရောႏဂါႏ သတိꩻ",
-    good: "ဟဝ်မွေး",
-    warn: "သတိꩻဗာႏ",
-    bad: "တဟဝ်တဝ်း",
-    elev: "အထိုပေ",
-    updated: "ဒေတာသစ်"
-  },
-  my: {
+pao: {
+        title: "ဆဲစ်တသီႏ/အွဉ်ႏလိုအခြွီအခေႏနေႏ/ ဆို့ရုဲင်ရေꩻအခေႏနေႏ",
+        spray: "ဆဲစ်တသီႏ",
+        dry: "အွဉ်ႏလို",
+        frost: "တဆမ်ꩻထီ / အခွꩻ",
+        fungal: "အအို့ရောႏဂါႏ",
+        good: "ဟဝ်"
+      },
+      my: {
     title: "စိုက်ပျိုးရေး အကြံပြုချက်",
     spray: "ဆေးဖျန်းရန်",
     dry: "သီးနှံနေလှန်းရန်",
@@ -365,7 +359,7 @@ function computeAgriIntelligence(current, hourly, daily) {
 
     const TOWNS = [
       { name: "Taunggyi", pao: "တောင်ႏကီꩻ", my: "တောင်ကြီး", lat: 20.7892, lon: 97.0378 },
-      { name: "Hopong", pao: "ဟိုပုံး", my: "ဟိုပုံး", lat: 20.7833, lon: 97.1833 },
+      { name: "Hopong", pao: "ဟိုပုံꩻ", my: "ဟိုပုံး", lat: 20.7833, lon: 97.1833 },
       { name: "Pinlaung", pao: "ပင်လောင်ꩻ", my: "ပင်လောင်း", lat: 20.1333, lon: 96.7833 },
       { name: "Hsihseng", pao: "သီႏသဲင်ႏ", my: "ဆီဆိုင်", lat: 20.15, lon: 97.2333 },
       { name: "Nyaungshwe", pao: "ညောင်ႏရွီႏ", my: "ညောင်ရွှေ", lat: 20.6625, lon: 96.9358 },
@@ -386,22 +380,22 @@ function computeAgriIntelligence(current, hourly, daily) {
     };
 
     const CONDITION_LABELS = {
-      clear:  { pao: "မို့ꩻလင်ꩻ (ကြောင်းလင်း)", my: "သာယာသည်", en: "Clear sky" },
-      cloudy: { pao: "မို့ꩻအုပ်ꩻတဖြာꩻ", my: "တိမ်အသင့်အတင့်ရှိသည်", en: "Partly cloudy" },
-      fog:    { pao: "မို့ꩻခိုႏ / မို့ꩻအွူ", my: "နှင်းထူသည်", en: "Fog / Mist" },
-      rain:   { pao: "မို့ꩻလော့", my: "မိုးရွာသည်", en: "Rain" },
+      clear:  { pao: "ခမ်းပြိုင်း သာႏယာႏ", my: "သာယာသည်", en: "Clear sky" },
+      cloudy: { pao: " မို့ꩻအေႏအဝ်ႏဆေ့ဆေ့", my: "တိမ်အသင့်အတင့်ရှိသည်", en: "Partly cloudy" },
+      fog:    { pao: " တဆမ်ထီတန်", my: "နှင်းထူသည်", en: "Fog / Mist" },
+      rain:   { pao: "ခမ်းလော့", my: "မိုးရွာသည်", en: "Rain" },
       storm:  { pao: "မို့ꩻထံꩻ / မို့ꩻကွို့ꩻ", my: "မိုးကြိုးမုန်တိုင်း", en: "Thunderstorm" }
     };
 
     const I18N = {
       pao: {
         title: "Pa'O Weather — ပအိုဝ်ႏရာႏသီႏဥတု",
-        humidity: "ထီလိုမ်း",
-        wind: "တလီꩻ",
+        humidity: "အစဝ်ႏ",
+        wind: "တလီꩻအာႏ",
         aqi: "တလီꩻကြောင်းစင်",
         pm25: "PM2.5",
         forecast: "၇ နီꩻ ရာႏသီႏဥတု",
-        radar: "မိုးရေႏဒါႏ",
+        radar: "လဲက်ထွားခမ်း",
         updated: "မွဉ်းဖျင်ထွူလဲဉ်း",
         offline: "အော့ဖ်လိုင်း / ကွန်ရက်မမိတဝ်း",
         notFound: "ခင်ႏလမ်း မော့ꩻတဝ်း"
