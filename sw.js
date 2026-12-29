@@ -1,4 +1,4 @@
-const CACHE_NAME = "pao-weather-v1";
+const CACHE_NAME = "pao-weather-v4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
